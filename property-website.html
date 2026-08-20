@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NestFind — Buy & Rent Properties</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --saffron:#EE9327;
+    --saffron-deep:#CE6E10;
+    --saffron-pale:#FBE3C0;
+    --maroon:#7A2E22;
+    --cream:#FFF9F1;
+    --white:#FFFFFF;
+    --ink:#2B2018;
+    --ink-soft:#6b5c4f;
+    --line:#EFE1CE;
+    --shadow: 0 10px 26px rgba(122,46,34,0.10);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Manrope', sans-serif;
+    background:var(--cream);
+    color:var(--ink);
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    letter-spacing:-0.01em;
+  }
+  a{text-decoration:none; color:inherit;}
+  img{max-width:100%; display:block;}
+
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:2; opacity:0.03; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- POPUP ---------- */
+  .popup-overlay{
+    position:fixed; inset:0; z-index:100;
+    background:radial-gradient(circle at 30% 20%, rgba(238,147,39,0.35), rgba(43,32,24,0.72) 60%);
+    backdrop-filter: blur(6px);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    animation:fadeIn .5s ease;
+  }
+  @keyframes fadeIn{from{opacity:0} to{opacity:1}}
+  .popup-card{
+    background:var(--white);
+    max-width:480px; width:100%;
+    border-radius:24px;
+    padding:34px 30px 28px;
+    position:relative;
+    box-shadow:0 30px 70px rgba(43,32,24,0.35);
+    border:1px solid var(--saffron-pale);
+    animation:popIn .55s cubic-bezier(.2,.9,.25,1.2);
+  }
+  @keyframes popIn{from{opacity:0; transform:translateY(30px) scale(.94)} to{opacity:1; transform:translateY(0) scale(1)}}
+  .popup-card::before{
+    content:"";
+    position:absolute; top:-12px; left:30px;
+    width:52px; height:52px;
+    background:var(--saffron);
+    border-radius:14px;
+    transform:rotate(45deg);
+    z-index:-1;
+    opacity:0.9;
+  }
+  .popup-kicker{
+    font-size:12px; text-transform:uppercase; letter-spacing:0.16em; color:var(--saffron-deep); font-weight:800;
+  }
+  .popup-card h2{
+    font-size:25px; margin-top:6px; line-height:1.25; color:var(--maroon);
+  }
+  .popup-card p.sub{
+    margin-top:8px; color:var(--ink-soft); font-size:14px; line-height:1.55;
+  }
+  .popup-choices{
+    display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px;
+  }
+  .choice-btn{
+    border:2px solid var(--line);
+    background:var(--cream);
+    border-radius:16px;
+    padding:18px 12px;
+    text-align:center;
+    cursor:pointer;
+    transition:all .25s ease;
+    font-family:'Manrope';
+  }
+  .choice-btn:hover{
+    border-color:var(--saffron);
+    background:var(--saffron-pale);
+    transform:translateY(-4px);
+  }
+  .choice-btn .emoji{font-size:27px; display:block; margin-bottom:6px;}
+  .choice-btn .title{font-weight:800; font-size:16px; color:var(--maroon);}
+  .choice-btn .small{font-size:12px; color:var(--ink-soft); margin-top:3px;}
+  .popup-skip{
+    display:block; text-align:center; margin-top:16px; font-size:12.5px; color:var(--ink-soft); text-decoration:underline; cursor:pointer;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 5%;
+    position:sticky; top:0; z-index:40;
+    background:rgba(255,249,241,0.9);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{
+    display:flex; align-items:center; gap:9px;
+    font-family:'Fraunces'; font-weight:700; font-size:21px; color:var(--maroon);
+  }
+  .logo .dot{
+    width:10px; height:10px; border-radius:50%; background:var(--saffron); display:inline-block;
+  }
+  nav{display:flex; gap:5px; background:var(--white); padding:4px; border-radius:999px; border:1px solid var(--line);}
+  nav button{
+    padding:8px 18px; border-radius:999px; border:none; background:transparent; cursor:pointer;
+    font-family:'Manrope'; font-weight:700; font-size:13.5px; color:var(--ink-soft);
+    transition:.25s;
+  }
+  nav button.active{background:var(--saffron); color:var(--white); box-shadow:var(--shadow);}
+  .header-cta{display:none;}
+  @media(min-width:840px){ .header-cta{display:flex; gap:10px;} }
+  .btn-outline{
+    padding:9px 16px; border-radius:999px; border:1.6px solid var(--maroon); color:var(--maroon); font-weight:700; font-size:13.5px;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    padding:44px 5% 56px;
+    display:grid; grid-template-columns:1.1fr 0.9fr; gap:34px; align-items:center;
+    max-width:1280px; margin:0 auto;
+  }
+  @media(max-width:900px){ .hero{grid-template-columns:1fr; padding-top:30px;} }
+  .hero-tag{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--saffron-pale); color:var(--saffron-deep); font-weight:800; font-size:12px;
+    padding:6px 13px; border-radius:999px; text-transform:uppercase; letter-spacing:.08em;
+  }
+  .hero h1{
+    font-size:clamp(32px,4.6vw,54px); line-height:1.08; margin-top:14px; color:var(--ink); min-height:2.2em;
+  }
+  .hero h1 .typed{
+    color:var(--saffron-deep); font-style:italic; border-right:3px solid var(--saffron-deep);
+    padding-right:4px;
+  }
+  .hero p.lead{
+    margin-top:14px; font-size:16px; color:var(--ink-soft); max-width:480px; line-height:1.6;
+  }
+  .hero-actions{display:flex; gap:12px; margin-top:22px; flex-wrap:wrap;}
+  .btn-primary{
+    background:var(--saffron); color:var(--white); font-weight:800; padding:14px 26px; border-radius:13px;
+    box-shadow:0 12px 22px rgba(238,147,39,0.4); border:none; cursor:pointer; font-size:14.5px;
+    transition:transform .2s;
+  }
+  .btn-primary:hover{transform:translateY(-3px);}
+  .btn-ghost{
+    background:transparent; color:var(--maroon); font-weight:800; padding:14px 22px; border-radius:13px;
+    border:1.6px solid var(--maroon); cursor:pointer; font-size:14.5px;
+  }
+  .hero-stats{display:flex; gap:26px; margin-top:26px; flex-wrap:wrap;}
+  .hero-stats div b{display:block; font-family:'Fraunces'; font-size:24px; color:var(--maroon);}
+  .hero-stats div span{font-size:12px; color:var(--ink-soft);}
+
+  /* ---------- HERO SLIDER ---------- */
+  .hero-slider{
+    position:relative;
+    border-radius:24px;
+    overflow:hidden;
+    aspect-ratio:4/5;
+    box-shadow:0 22px 50px rgba(122,46,34,0.25);
+    background:var(--maroon);
+  }
+  .slide{
+    position:absolute; inset:0;
+    background-size:cover; background-position:center;
+    opacity:0; transition:opacity .8s ease;
+  }
+  .slide.active{opacity:1;}
+  .slide::after{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(43,32,24,0) 40%, rgba(43,32,24,0.75) 100%);
+  }
+  .hero-badge{
+    position:absolute; top:18px; right:18px; z-index:3;
+    background:var(--white); padding:10px 14px; border-radius:12px; text-align:center;
+    box-shadow:0 10px 20px rgba(0,0,0,0.15);
+  }
+  .hero-badge b{font-family:'Fraunces'; font-size:18px; color:var(--saffron-deep); display:block;}
+  .hero-badge span{font-size:10px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em;}
+  .slide-info{
+    position:absolute; bottom:16px; left:16px; right:16px; z-index:3;
+    background:rgba(255,255,255,0.95);
+    border-radius:16px; padding:15px 16px;
+    display:flex; justify-content:space-between; align-items:center;
+    box-shadow:0 15px 30px rgba(0,0,0,0.2);
+  }
+  .slide-info b{font-family:'Fraunces'; font-size:18px; color:var(--maroon); display:block;}
+  .slide-info span{font-size:11.5px; color:var(--ink-soft);}
+  .slide-price{font-family:'Fraunces'; font-size:18px; color:var(--saffron-deep);}
+  .slider-dots{
+    position:absolute; top:16px; left:18px; z-index:3; display:flex; gap:6px;
+  }
+  .slider-dots span{
+    width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.5); cursor:pointer; transition:.25s;
+  }
+  .slider-dots span.active{ background:var(--white); width:20px; border-radius:4px;}
+  .slider-arrows{position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 12px; z-index:3; pointer-events:none;}
+  .slider-arrows button{
+    pointer-events:all; width:34px; height:34px; border-radius:50%; border:none; background:rgba(255,255,255,0.85);
+    color:var(--maroon); font-weight:800; cursor:pointer; font-size:16px;
+  }
+
+  /* ---------- SECTION LABEL ---------- */
+  .section-head{ text-align:center; max-width:580px; margin:0 auto 30px; padding:0 20px;}
+  .section-head .kicker{color:var(--saffron-deep); font-weight:800; font-size:12px; text-transform:uppercase; letter-spacing:.14em;}
+  .section-head h2{font-size:clamp(26px,3.6vw,36px); margin-top:8px;}
+  .section-head p{color:var(--ink-soft); margin-top:8px; font-size:14.5px; line-height:1.55;}
+
+  /* ---------- CATEGORY GRID ---------- */
+  .categories{ padding:50px 5% 10px; max-width:1280px; margin:0 auto;}
+  .cat-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px;
+  }
+  .cat-card{
+    background:var(--white); border:1px solid var(--line); border-radius:20px; padding:22px 18px;
+    cursor:pointer; transition:all .3s ease; position:relative; overflow:hidden;
+  }
+  .cat-card:hover{ transform:translateY(-5px); box-shadow:var(--shadow); border-color:var(--saffron);}
+  .cat-card .icon{
+    width:46px; height:46px; border-radius:13px; background:var(--saffron-pale);
+    display:flex; align-items:center; justify-content:center; font-size:21px; margin-bottom:12px;
+  }
+  .cat-card h3{font-size:17.5px; margin-bottom:5px;}
+  .cat-card p{font-size:13px; color:var(--ink-soft); line-height:1.45;}
+  .cat-card .count{
+    margin-top:12px; display:inline-block; font-size:11.5px; font-weight:800; color:var(--saffron-deep);
+  }
+
+  /* ---------- LISTINGS ---------- */
+  .listings{ padding:16px 5% 60px; max-width:1280px; margin:0 auto;}
+  .listing-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:20px;}
+  .listing-card{
+    background:var(--white); border-radius:20px; overflow:hidden; border:1px solid var(--line);
+    transition:.3s; box-shadow:0 4px 12px rgba(43,32,24,0.05);
+  }
+  .listing-card:hover{ box-shadow:var(--shadow); transform:translateY(-4px);}
+  .listing-img{
+    height:180px; position:relative;
+    background-size:cover; background-position:center;
+  }
+  .listing-tag{
+    position:absolute; top:12px; left:12px; background:var(--maroon); color:var(--white);
+    font-size:10.5px; font-weight:800; padding:5px 11px; border-radius:999px; text-transform:uppercase; letter-spacing:.05em;
+  }
+  .listing-price{
+    position:absolute; bottom:12px; right:12px; background:var(--white); color:var(--maroon);
+    font-weight:800; padding:6px 13px; border-radius:999px; font-size:13.5px; box-shadow:0 6px 14px rgba(0,0,0,0.15);
+  }
+  .listing-body{padding:16px 18px;}
+  .listing-body h3{font-size:17px; margin-bottom:3px;}
+  .listing-loc{font-size:12.5px; color:var(--ink-soft); margin-bottom:12px; display:flex; align-items:center; gap:5px;}
+  .listing-meta{ display:flex; gap:12px; font-size:12px; color:var(--ink-soft); padding-top:12px; border-top:1px dashed var(--line); flex-wrap:wrap;}
+  .listing-meta b{color:var(--ink);}
+
+  /* ---------- WHY / TRUST ---------- */
+  .why{background:var(--maroon); padding:56px 5%; color:var(--white); position:relative; overflow:hidden;}
+  .why::before{
+    content:""; position:absolute; width:560px; height:560px; border-radius:50%;
+    background:radial-gradient(circle, rgba(238,147,39,0.25), transparent 70%);
+    top:-200px; right:-150px;
+  }
+  .why-wrap{max-width:1100px; margin:0 auto; position:relative; z-index:1;}
+  .why-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:24px; margin-top:32px;}
+  .why-item .n{font-family:'Fraunces'; font-size:30px; color:var(--saffron);}
+  .why-item h4{margin-top:6px; font-size:16px;}
+  .why-item p{font-size:13px; color:#e8d8cf; margin-top:5px; line-height:1.55;}
+
+  /* ---------- REVIEW SLIDER ---------- */
+  .reviews{ padding:56px 5%; max-width:800px; margin:0 auto; text-align:center; position:relative;}
+  .review-track{ position:relative; min-height:210px;}
+  .review-slide{
+    position:absolute; inset:0; opacity:0; transform:translateX(20px); transition:all .5s ease; pointer-events:none;
+  }
+  .review-slide.active{ opacity:1; transform:translateX(0); pointer-events:all; position:relative;}
+  .review-slide .stars{color:var(--saffron); font-size:18px; letter-spacing:3px;}
+  .review-slide p.quote{
+    font-family:'Fraunces'; font-style:italic; font-size:clamp(18px,2.6vw,24px); line-height:1.5; margin-top:14px; color:var(--ink);
+  }
+  .review-slide .who{ margin-top:16px; font-weight:700; color:var(--maroon); font-size:13.5px;}
+  .review-slide .who span{display:block; font-weight:500; color:var(--ink-soft); font-size:12px; margin-top:2px;}
+  .review-dots{ display:flex; gap:7px; justify-content:center; margin-top:20px;}
+  .review-dots span{
+    width:8px; height:8px; border-radius:50%; background:var(--line); cursor:pointer; transition:.25s;
+  }
+  .review-dots span.active{ background:var(--saffron-deep); width:22px; border-radius:4px;}
+
+  /* ---------- CTA BAND ---------- */
+  .cta-band{
+    margin:0 5% 56px; border-radius:26px; padding:42px 36px;
+    background:linear-gradient(120deg, var(--saffron), var(--saffron-deep));
+    display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+    color:var(--white); box-shadow:var(--shadow);
+  }
+  .cta-band h3{font-size:clamp(20px,2.6vw,27px); max-width:460px;}
+  .cta-band p{font-size:13.5px; opacity:.9; margin-top:6px;}
+  .cta-band .btn-primary{background:var(--white); color:var(--maroon); box-shadow:none;}
+
+  /* ---------- FOOTER ---------- */
+  footer{ background:#241812; color:#cbb8a9; padding:40px 5% 22px;}
+  .footer-grid{ max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:28px;}
+  @media(max-width:760px){ .footer-grid{grid-template-columns:1fr 1fr;} }
+  footer h4{color:var(--white); font-size:13.5px; margin-bottom:12px; font-family:'Fraunces';}
+  footer .flogo{font-family:'Fraunces'; font-size:20px; color:var(--white); margin-bottom:8px;}
+  footer p{font-size:12.5px; line-height:1.6;}
+  footer ul{list-style:none;}
+  footer ul li{margin-bottom:8px; font-size:13px;}
+  footer ul li a:hover{color:var(--saffron);}
+  .footer-bottom{ max-width:1200px; margin:26px auto 0; padding-top:18px; border-top:1px solid rgba(255,255,255,0.08); font-size:11.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;}
+
+  /* ---------- FLOATING CONTACT BUTTONS ---------- */
+  .float-stack{
+    position:fixed; right:20px; bottom:22px; z-index:60;
+    display:flex; flex-direction:column; gap:12px; align-items:flex-end;
+  }
+  .fab{
+    width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:23px; color:var(--white); box-shadow:0 10px 22px rgba(0,0,0,0.28); cursor:pointer;
+    border:none; position:relative; transition:transform .2s;
+  }
+  .fab:hover{transform:scale(1.08);}
+  .fab.call{background:var(--maroon);}
+  .fab.whatsapp{background:#25D366;}
+  .fab.chat{background:var(--saffron);}
+  .fab-label{
+    position:absolute; right:64px; top:50%; transform:translateY(-50%);
+    background:var(--ink); color:var(--white); font-size:11.5px; font-weight:700; padding:6px 11px; border-radius:8px;
+    white-space:nowrap; opacity:0; pointer-events:none; transition:.2s;
+  }
+  .fab:hover .fab-label{opacity:1;}
+  .pulse::before{
+    content:""; position:absolute; inset:0; border-radius:50%; background:inherit; opacity:.6;
+    animation:pulseAnim 2.2s infinite;
+  }
+  @keyframes pulseAnim{ 0%{transform:scale(1); opacity:.55;} 100%{transform:scale(1.9); opacity:0;} }
+
+  /* ---------- MINI CHAT WIDGET ---------- */
+  .chat-box{
+    position:fixed; right:20px; bottom:88px; z-index:61;
+    width:290px; max-width:85vw; background:var(--white); border-radius:16px; box-shadow:0 20px 45px rgba(0,0,0,0.25);
+    overflow:hidden; display:none; border:1px solid var(--line);
+  }
+  .chat-box.open{display:block; animation:popIn .3s ease;}
+  .chat-head{background:var(--maroon); color:var(--white); padding:14px 16px;}
+  .chat-head b{font-family:'Fraunces'; font-size:15px;}
+  .chat-head span{display:block; font-size:11px; color:#e8d0c6; margin-top:2px;}
+  .chat-body{padding:14px 16px; font-size:13px; color:var(--ink-soft); line-height:1.55;}
+  .chat-body .bubble{ background:var(--cream); padding:9px 13px; border-radius:12px 12px 12px 2px; margin-bottom:8px;}
+  .chat-foot{ display:flex; border-top:1px solid var(--line);}
+  .chat-foot input{ flex:1; border:none; padding:11px 13px; font-family:'Manrope'; font-size:12.5px; outline:none;}
+  .chat-foot button{ background:var(--saffron); color:var(--white); border:none; padding:0 16px; font-weight:800; cursor:pointer;}
+
+  section{scroll-margin-top:80px;}
+  .hide{display:none !important;}
+
+  @media(max-width:600px){
+    nav{overflow-x:auto;}
+    .cta-band{padding:32px 22px; text-align:center; justify-content:center;}
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<!-- ================= POPUP ================= -->
+<div class="popup-overlay" id="popupOverlay">
+  <div class="popup-card">
+    <div class="popup-kicker">First things first</div>
+    <h2>Are you looking to <em style="font-style:italic;color:var(--saffron-deep)">Buy</em> or <em style="font-style:italic;color:var(--saffron-deep)">Rent</em> a property?</h2>
+    <p class="sub">We'll show you exactly the listings you need — no clutter, no wasted time.</p>
+    <div class="popup-choices">
+      <div class="choice-btn" onclick="selectMode('buy')">
+        <span class="emoji">🏡</span>
+        <div class="title">Buy Property</div>
+        <div class="small">Plot, Flat, House, Villa, Shop</div>
+      </div>
+      <div class="choice-btn" onclick="selectMode('rent')">
+        <span class="emoji">🔑</span>
+        <div class="title">Rent Property</div>
+        <div class="small">Room, Flat, Shop, Villa</div>
+      </div>
+    </div>
+    <span class="popup-skip" onclick="closePopup()">Just browsing, close this</span>
+  </div>
+</div>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <div class="logo"><span class="dot"></span>NestFind</div>
+  <nav>
+    <button id="navBuy" onclick="selectMode('buy')">Buy</button>
+    <button id="navRent" onclick="selectMode('rent')">Rent</button>
+  </nav>
+  <div class="header-cta">
+    <a href="tel:+919999999999" class="btn-outline">📞 +91 99999 99999</a>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div>
+    <span class="hero-tag">● 240+ verified listings live today</span>
+    <h1>Find your next <span class="typed" id="typedWord">home</span></h1>
+    <p class="lead">Whether you're buying your first flat or finding the right tenant-ready home — we don't just show listings, we build trust. Local expertise, professional platform.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="selectMode('buy')">Browse Buy Listings</button>
+      <button class="btn-ghost" onclick="selectMode('rent')">Browse Rent Listings</button>
+    </div>
+    <div class="hero-stats">
+      <div><b>240+</b><span>Live Properties</span></div>
+      <div><b>12</b><span>Cities Covered</span></div>
+      <div><b>9 yrs</b><span>Trusted Service</span></div>
+    </div>
+  </div>
+
+  <div class="hero-slider" id="heroSlider">
+    <div class="slider-dots" id="heroDots"></div>
+    <div class="hero-badge"><b>Zero</b><span>Brokerage*</span></div>
+    <div class="slide active" style="background-image:url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80')"></div>
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80')"></div>
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80')"></div>
+    <div class="slide" style="background-image:url('https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=800&q=80')"></div>
+    <div class="slider-arrows">
+      <button onclick="heroPrev()">‹</button>
+      <button onclick="heroNext()">›</button>
+    </div>
+    <div class="slide-info">
+      <div><b id="slideTitle">3BHK Flat</b><span id="slideLoc">Sector 62, Noida</span></div>
+      <div class="slide-price" id="slidePrice">₹78L</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BUY SECTION ================= -->
+<section id="buySection">
+  <div class="categories">
+    <div class="section-head">
+      <div class="kicker">Buy Property</div>
+      <h2>Find the right fit for your needs</h2>
+      <p>From plots to villas — options for every budget and every area.</p>
+    </div>
+    <div class="cat-grid">
+      <div class="cat-card" onclick="scrollToListings('buy')">
+        <div class="icon">🧱</div>
+        <h3>Plot</h3>
+        <p>Residential and commercial plots with clear titles.</p>
+        <span class="count">38 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('buy')">
+        <div class="icon">🏢</div>
+        <h3>Flat</h3>
+        <p>1BHK to 4BHK, gated society options available.</p>
+        <span class="count">96 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('buy')">
+        <div class="icon">🏠</div>
+        <h3>House</h3>
+        <p>Independent homes with your own courtyard and roof.</p>
+        <span class="count">54 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('buy')">
+        <div class="icon">🏘️</div>
+        <h3>Villa</h3>
+        <p>Premium villas with private gardens and parking.</p>
+        <span class="count">21 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('buy')">
+        <div class="icon">🏪</div>
+        <h3>Shop</h3>
+        <p>High-footfall commercial shops in main markets.</p>
+        <span class="count">31 listings →</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="listings" id="buyListings">
+    <div class="listing-grid">
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Plot</span><span class="listing-price">₹45L</span></div>
+        <div class="listing-body">
+          <h3>200 Sq. Yd. Residential Plot</h3>
+          <div class="listing-loc">📍 Sector 18, Gurugram</div>
+          <div class="listing-meta"><span><b>200</b> sq. yd</span><span>Clear Title</span><span>East Facing</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Flat</span><span class="listing-price">₹78L</span></div>
+        <div class="listing-body">
+          <h3>3BHK Premium Flat</h3>
+          <div class="listing-loc">📍 Sector 62, Noida</div>
+          <div class="listing-meta"><span><b>3</b> Bed</span><span><b>2</b> Bath</span><span>1450 sqft</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">House</span><span class="listing-price">₹1.1Cr</span></div>
+        <div class="listing-body">
+          <h3>Independent Double Storey House</h3>
+          <div class="listing-loc">📍 Vaishali Nagar, Jaipur</div>
+          <div class="listing-meta"><span><b>4</b> Bed</span><span>2 Floors</span><span>Own Parking</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Villa</span><span class="listing-price">₹2.4Cr</span></div>
+        <div class="listing-body">
+          <h3>Luxury Garden Villa</h3>
+          <div class="listing-loc">📍 Whitefield, Bengaluru</div>
+          <div class="listing-meta"><span><b>5</b> Bed</span><span>Private Pool</span><span>Gated Society</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Shop</span><span class="listing-price">₹62L</span></div>
+        <div class="listing-body">
+          <h3>Main Market Corner Shop</h3>
+          <div class="listing-loc">📍 Sadar Bazaar, Lucknow</div>
+          <div class="listing-meta"><span>320 sqft</span><span>High Footfall</span><span>Ground Floor</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1543965170-4c01a586684e?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Plot</span><span class="listing-price">₹31L</span></div>
+        <div class="listing-body">
+          <h3>Corner Commercial Plot</h3>
+          <div class="listing-loc">📍 Ring Road, Indore</div>
+          <div class="listing-meta"><span><b>150</b> sq. yd</span><span>Road Facing</span><span>Approved</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RENT SECTION ================= -->
+<section id="rentSection">
+  <div class="categories">
+    <div class="section-head">
+      <div class="kicker">Rent Property</div>
+      <h2>Hassle-free renting, done right</h2>
+      <p>Short stay or long term — every option, in one place.</p>
+    </div>
+    <div class="cat-grid">
+      <div class="cat-card" onclick="scrollToListings('rent')">
+        <div class="icon">🛏️</div>
+        <h3>Room</h3>
+        <p>Single/sharing rooms, PG and independent options.</p>
+        <span class="count">67 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('rent')">
+        <div class="icon">🏢</div>
+        <h3>Flat</h3>
+        <p>1BHK to 3BHK, furnished and semi-furnished.</p>
+        <span class="count">102 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('rent')">
+        <div class="icon">🏪</div>
+        <h3>Shop</h3>
+        <p>Ready-to-move commercial space for your business.</p>
+        <span class="count">24 listings →</span>
+      </div>
+      <div class="cat-card" onclick="scrollToListings('rent')">
+        <div class="icon">🏘️</div>
+        <h3>Villa</h3>
+        <p>Premium villas for family stays or events.</p>
+        <span class="count">14 listings →</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="listings" id="rentListings">
+    <div class="listing-grid">
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Room</span><span class="listing-price">₹6,500/mo</span></div>
+        <div class="listing-body">
+          <h3>Sharing Room Near Metro</h3>
+          <div class="listing-loc">📍 Laxmi Nagar, Delhi</div>
+          <div class="listing-meta"><span>WiFi</span><span>Attached Bath</span><span>Unisex PG</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Flat</span><span class="listing-price">₹22,000/mo</span></div>
+        <div class="listing-body">
+          <h3>2BHK Semi-Furnished Flat</h3>
+          <div class="listing-loc">📍 Kothrud, Pune</div>
+          <div class="listing-meta"><span><b>2</b> Bed</span><span>Modular Kitchen</span><span>Lift</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Shop</span><span class="listing-price">₹35,000/mo</span></div>
+        <div class="listing-body">
+          <h3>Ready Retail Shop Space</h3>
+          <div class="listing-loc">📍 MG Road, Bengaluru</div>
+          <div class="listing-meta"><span>280 sqft</span><span>Corner Unit</span><span>Parking</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Villa</span><span class="listing-price">₹85,000/mo</span></div>
+        <div class="listing-body">
+          <h3>4BHK Villa with Lawn</h3>
+          <div class="listing-loc">📍 Kharadi, Pune</div>
+          <div class="listing-meta"><span><b>4</b> Bed</span><span>Lawn</span><span>Furnished</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Room</span><span class="listing-price">₹9,000/mo</span></div>
+        <div class="listing-body">
+          <h3>Independent Room, Working Prof.</h3>
+          <div class="listing-loc">📍 HSR Layout, Bengaluru</div>
+          <div class="listing-meta"><span>Fully Furnished</span><span>Balcony</span><span>Solo</span></div>
+        </div>
+      </div>
+      <div class="listing-card">
+        <div class="listing-img" style="background-image:url('https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=500&q=80')"><span class="listing-tag">Flat</span><span class="listing-price">₹14,500/mo</span></div>
+        <div class="listing-body">
+          <h3>1BHK Cozy Flat</h3>
+          <div class="listing-loc">📍 Manjalpur, Vadodara</div>
+          <div class="listing-meta"><span><b>1</b> Bed</span><span>Unfurnished</span><span>2nd Floor</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHY US ================= -->
+<section class="why">
+  <div class="why-wrap">
+    <div class="section-head" style="color:var(--white);">
+      <div class="kicker" style="color:var(--saffron);">Why Us</div>
+      <h2 style="color:var(--white);">More than listings — real service</h2>
+      <p style="color:#e8d8cf;">Every property is personally verified, no fake ads.</p>
+    </div>
+    <div class="why-grid">
+      <div class="why-item"><div class="n">01</div><h4>Verified Listings</h4><p>Every property is published only after an on-site visit.</p></div>
+      <div class="why-item"><div class="n">02</div><h4>Zero Hidden Charges</h4><p>The price you see is the final price, no surprises.</p></div>
+      <div class="why-item"><div class="n">03</div><h4>Local Expert Support</h4><p>Our own team in every city, with complete local knowledge.</p></div>
+      <div class="why-item"><div class="n">04</div><h4>Fast Response</h4><p>Call or WhatsApp — guaranteed reply within 15 minutes.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REVIEW SLIDER ================= -->
+<section class="reviews">
+  <div class="section-head" style="margin-bottom:8px;">
+    <div class="kicker">Testimonials</div>
+    <h2>What our clients say</h2>
+  </div>
+  <div class="review-track" id="reviewTrack">
+    <div class="review-slide active">
+      <div class="stars">★★★★★</div>
+      <p class="quote">"I had been searching for a home for 6 months with no luck. Here, my flat was finalized in just 2 weeks, without any extra brokerage."</p>
+      <div class="who">Ritesh Sharma <span>Flat Buyer, Noida</span></div>
+    </div>
+    <div class="review-slide">
+      <div class="stars">★★★★★</div>
+      <p class="quote">"Found a fully furnished flat for rent within days. The team was responsive and the whole process felt transparent from start to end."</p>
+      <div class="who">Aditi Verma <span>Tenant, Pune</span></div>
+    </div>
+    <div class="review-slide">
+      <div class="stars">★★★★★</div>
+      <p class="quote">"Sold my plot at a fair price without any middlemen drama. Clear communication and quick paperwork made it a smooth experience."</p>
+      <div class="who">Manoj Iyer <span>Plot Seller, Indore</span></div>
+    </div>
+    <div class="review-slide">
+      <div class="stars">★★★★★</div>
+      <p class="quote">"As a first time buyer, I had a lot of doubts. The team patiently guided me through everything and helped me get my dream villa."</p>
+      <div class="who">Sana Khan <span>Villa Buyer, Bengaluru</span></div>
+    </div>
+  </div>
+  <div class="review-dots" id="reviewDots"></div>
+</section>
+
+<!-- ================= CTA BAND ================= -->
+<section class="cta-band">
+  <div>
+    <h3>Want to list your property or find one?</h3>
+    <p>Make one call, we'll handle the rest.</p>
+  </div>
+  <a href="tel:+919999999999" class="btn-primary">📞 Call Now</a>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="flogo">NestFind</div>
+      <p>We bring the local expertise of a trusted property agent, delivered through a professional platform. Your trust, our responsibility.</p>
+    </div>
+    <div>
+      <h4>Buy</h4>
+      <ul>
+        <li><a href="#buySection" onclick="selectMode('buy')">Plot</a></li>
+        <li><a href="#buySection" onclick="selectMode('buy')">Flat</a></li>
+        <li><a href="#buySection" onclick="selectMode('buy')">House</a></li>
+        <li><a href="#buySection" onclick="selectMode('buy')">Villa</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Rent</h4>
+      <ul>
+        <li><a href="#rentSection" onclick="selectMode('rent')">Room</a></li>
+        <li><a href="#rentSection" onclick="selectMode('rent')">Flat</a></li>
+        <li><a href="#rentSection" onclick="selectMode('rent')">Shop</a></li>
+        <li><a href="#rentSection" onclick="selectMode('rent')">Villa</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      <ul>
+        <li>📞 +91 99999 99999</li>
+        <li>✉️ hello@nestfind.in</li>
+        <li>📍 Sector 21, Gurugram</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 NestFind. All rights reserved.</span>
+    <span>Made with ❤️ in India</span>
+  </div>
+</footer>
+
+<!-- ================= FLOATING BUTTONS ================= -->
+<div class="float-stack">
+  <div class="chat-box" id="chatBox">
+    <div class="chat-head"><b>NestFind Support</b><span>We usually reply within 5 minutes</span></div>
+    <div class="chat-body">
+      <div class="bubble">Hi there! 👋 Looking to buy or rent a property? Tell us what you need and which area.</div>
+    </div>
+    <div class="chat-foot">
+      <input type="text" placeholder="Type your message...">
+      <button onclick="alert('Message sent! Our team will get back to you shortly.')">Send</button>
+    </div>
+  </div>
+
+  <button class="fab chat" onclick="toggleChat()">
+    <span class="fab-label">Chat with us</span>
+    💬
+  </button>
+  <a class="fab whatsapp pulse" href="https://wa.me/919999999999?text=Hi%2C%20I%20need%20some%20information%20about%20a%20property" target="_blank">
+    <span class="fab-label">WhatsApp us</span>
+    <svg width="25" height="25" viewBox="0 0 24 24" fill="white" style="position:relative;z-index:1;"><path d="M17.6 6.32A8.86 8.86 0 0 0 12.02 4a8.9 8.9 0 0 0-8.9 8.9c0 1.57.41 3.1 1.19 4.44L3 21l3.77-1.24a8.93 8.93 0 0 0 5.25 1.68h.01c4.9 0 8.9-3.99 8.9-8.9 0-2.38-.93-4.62-2.63-6.22zm-5.58 13.69h-.01a7.4 7.4 0 0 1-3.77-1.03l-.27-.16-2.8.92.94-2.73-.18-.28a7.4 7.4 0 0 1-1.14-3.93 7.4 7.4 0 0 1 7.4-7.4c1.98 0 3.84.77 5.24 2.17a7.36 7.36 0 0 1 2.17 5.24c0 4.08-3.33 7.4-7.4 7.4zm4.06-5.54c-.22-.11-1.31-.65-1.52-.72-.2-.08-.35-.11-.5.11-.15.22-.57.72-.7.87-.13.15-.26.16-.48.05-.22-.11-.94-.35-1.79-1.11-.66-.59-1.11-1.32-1.24-1.54-.13-.22-.01-.34.1-.45.1-.1.22-.26.33-.39.11-.13.15-.22.22-.37.07-.15.04-.28-.02-.39-.06-.11-.5-1.21-.69-1.66-.18-.43-.37-.38-.5-.38-.13 0-.28-.02-.43-.02s-.39.05-.6.28c-.2.22-.79.77-.79 1.87s.81 2.17.92 2.32c.11.15 1.6 2.45 3.89 3.43.54.24.97.38 1.3.48.55.17 1.04.15 1.44.09.44-.07 1.31-.53 1.5-1.05.18-.51.18-.95.13-1.05-.05-.09-.2-.15-.42-.26z"/></svg>
+  </a>
+  <a class="fab call" href="tel:+919999999999">
+    <span class="fab-label">Call us</span>
+    📞
+  </a>
+</div>
+
+<script>
+  /* ---------- MODE SWITCHING ---------- */
+  function selectMode(mode){
+    closePopup();
+    document.getElementById('buySection').classList.toggle('hide', mode !== 'buy');
+    document.getElementById('rentSection').classList.toggle('hide', mode !== 'rent');
+    document.getElementById('navBuy').classList.toggle('active', mode === 'buy');
+    document.getElementById('navRent').classList.toggle('active', mode === 'rent');
+    const target = mode === 'buy' ? 'buySection' : 'rentSection';
+    setTimeout(() => {
+      document.getElementById(target).scrollIntoView({behavior:'smooth', block:'start'});
+    }, 150);
+  }
+
+  function closePopup(){
+    const overlay = document.getElementById('popupOverlay');
+    overlay.style.opacity = '0';
+    overlay.style.pointerEvents = 'none';
+    setTimeout(() => overlay.style.display = 'none', 350);
+  }
+
+  function scrollToListings(mode){
+    selectMode(mode);
+    const id = mode === 'buy' ? 'buyListings' : 'rentListings';
+    setTimeout(() => {
+      document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'});
+    }, 200);
+  }
+
+  function toggleChat(){
+    document.getElementById('chatBox').classList.toggle('open');
+  }
+
+  document.getElementById('rentSection').classList.add('hide');
+
+  /* ---------- TYPEWRITER HERO TEXT ---------- */
+  const typedEl = document.getElementById('typedWord');
+  const words = ['home', 'flat', 'villa', 'shop', 'investment'];
+  let wIndex = 0, cIndex = 0, deleting = false;
+
+  function typeLoop(){
+    const word = words[wIndex];
+    if(!deleting){
+      cIndex++;
+      typedEl.textContent = word.slice(0, cIndex);
+      if(cIndex === word.length){
+        deleting = true;
+        setTimeout(typeLoop, 1400);
+        return;
+      }
+    } else {
+      cIndex--;
+      typedEl.textContent = word.slice(0, cIndex);
+      if(cIndex === 0){
+        deleting = false;
+        wIndex = (wIndex + 1) % words.length;
+      }
+    }
+    setTimeout(typeLoop, deleting ? 60 : 110);
+  }
+  typeLoop();
+
+  /* ---------- HERO IMAGE SLIDER ---------- */
+  const heroSlides = document.querySelectorAll('#heroSlider .slide');
+  const heroDotsWrap = document.getElementById('heroDots');
+  const slideData = [
+    { title:'3BHK Flat', loc:'Sector 62, Noida', price:'₹78L' },
+    { title:'Luxury Villa', loc:'Whitefield, Bengaluru', price:'₹2.4Cr' },
+    { title:'Independent House', loc:'Vaishali Nagar, Jaipur', price:'₹1.1Cr' },
+    { title:'Corner Plot', loc:'Sector 18, Gurugram', price:'₹45L' }
+  ];
+  let heroIndex = 0;
+
+  heroSlides.forEach((_, i) => {
+    const dot = document.createElement('span');
+    if(i === 0) dot.classList.add('active');
+    dot.onclick = () => goHero(i);
+    heroDotsWrap.appendChild(dot);
+  });
+
+  function renderHero(){
+    heroSlides.forEach((s, i) => s.classList.toggle('active', i === heroIndex));
+    [...heroDotsWrap.children].forEach((d, i) => d.classList.toggle('active', i === heroIndex));
+    document.getElementById('slideTitle').textContent = slideData[heroIndex].title;
+    document.getElementById('slideLoc').textContent = slideData[heroIndex].loc;
+    document.getElementById('slidePrice').textContent = slideData[heroIndex].price;
+  }
+  function goHero(i){ heroIndex = i; renderHero(); }
+  function heroNext(){ heroIndex = (heroIndex + 1) % heroSlides.length; renderHero(); }
+  function heroPrev(){ heroIndex = (heroIndex - 1 + heroSlides.length) % heroSlides.length; renderHero(); }
+  setInterval(heroNext, 4500);
+
+  /* ---------- REVIEW SLIDER ---------- */
+  const reviewSlides = document.querySelectorAll('.review-slide');
+  const reviewDotsWrap = document.getElementById('reviewDots');
+  let reviewIndex = 0;
+
+  reviewSlides.forEach((_, i) => {
+    const dot = document.createElement('span');
+    if(i === 0) dot.classList.add('active');
+    dot.onclick = () => goReview(i);
+    reviewDotsWrap.appendChild(dot);
+  });
+
+  function renderReview(){
+    reviewSlides.forEach((s, i) => s.classList.toggle('active', i === reviewIndex));
+    [...reviewDotsWrap.children].forEach((d, i) => d.classList.toggle('active', i === reviewIndex));
+  }
+  function goReview(i){ reviewIndex = i; renderReview(); }
+  function reviewNext(){ reviewIndex = (reviewIndex + 1) % reviewSlides.length; renderReview(); }
+  setInterval(reviewNext, 5000);
+</script>
+
+</body>
+</html>
